@@ -271,6 +271,14 @@ for active co-development only, never committed state.
 - Bump the tag only after `swift test` is green locally for this package; consumer
   repos re-pin and re-test on their own schedule, they do not float automatically.
 
+## Who funds a deal (0.13.0)
+
+`Deal.paidBy` (`DealPaidBy?`) reads the top-level `paidBy` map: `{by:"store"}` or
+`{by:"maker", maker, program}` with `program` one of `multiPack`, `buydown`, `coupon`,
+`other`. The maker is trimmed and must be 1...40 characters. Anything malformed or absent
+is nil (dropped, never refused: the deal still decodes); callers treat nil as the store.
+The new `Deal.init` parameter is defaulted, so 0.13.0 is source-compatible with 0.12.0.
+
 ## Build
 
 ```
