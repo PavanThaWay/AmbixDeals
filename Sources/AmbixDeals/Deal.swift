@@ -55,6 +55,8 @@ public struct Deal: Sendable, Equatable, Identifiable, Decodable {
     public let grouped: GroupedPromotion?
     /// Bumped by the server's write path on every edit of a grouped promotion. `nil` when absent or unusable.
     public let revision: Int?
+    /// Who funds the discount. `nil` = absent or malformed (dropped, never refused); treat as the store.
+    public let paidBy: DealPaidBy?
 
     /// The grouped kind named by `discount`, even when `grouped` is `nil`.
     public var groupedKind: GroupedPromotionKind? {
@@ -83,7 +85,8 @@ public struct Deal: Sendable, Equatable, Identifiable, Decodable {
         // removal was careful to preserve.
         print: DealPrint? = nil,
         grouped: GroupedPromotion? = nil,
-        revision: Int? = nil
+        revision: Int? = nil,
+        paidBy: DealPaidBy? = nil
     ) {
         self.id = id
         self.name = name
@@ -113,12 +116,13 @@ public struct Deal: Sendable, Equatable, Identifiable, Decodable {
             self.grouped = nil
         }
         self.revision = revision
+        self.paidBy = paidBy
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, isActive, channel, audience, discount, memberDiscount,
              scope, condition, schedule, couponCode, perCustomerLimit, usageLimit,
-             marginFloorOverrideCents, print, revision
+             marginFloorOverrideCents, print, revision, paidBy
     }
 
     public init(from decoder: Decoder) throws {
@@ -188,6 +192,8 @@ public struct Deal: Sendable, Equatable, Identifiable, Decodable {
             grouped = nil
         }
         revision = (try? container.decodeIfPresent(Int.self, forKey: .revision)) ?? nil
+        // A relay-written value: a malformed map is DROPPED, never allowed to fail the deal.
+        paidBy = (try? container.decodeIfPresent(DealPaidBy.self, forKey: .paidBy)) ?? nil
     }
 
     /// The margin-floor override, bounded at BOTH ends before any consumer sees it.
