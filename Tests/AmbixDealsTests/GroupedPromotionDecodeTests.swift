@@ -115,6 +115,9 @@ import Testing
         // Mix & match counted or more (0.12.0): N or more of the list, every one at the percent. No cap.
         Row(discount: ["kind": "mixGroup", "mode": "percentOffOrMore", "percent": 10, "groupSize": 6, "targets": tx],
             expected: Want(.mixGroup, .percentOffOrMore, percent: 10, groupSize: 6, targets: gtx)),
+        // Mix & match or more at a sale price (0.14.0): N or more of the list, every one at the price. No cap.
+        Row(discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1, "groupSize": 2, "targets": tx],
+            expected: Want(.mixGroup, .salePriceOrMore, cents: 1000, unitCount: 1, groupSize: 2, targets: gtx)),
         // The case deal (0.11.0): a typed price for packs at the one shelf price it was made for.
         Row(discount: ["kind": "mixGroup", "mode": "samePriceTotal", "cents": 5999, "shelfCents": 1199,
                        "unitCount": 4, "groupSize": 6, "targets": tx, "perPurchaseCap": 2],
@@ -164,6 +167,7 @@ import Testing
         #expect(grouped(base) != nil)
         // An item offer and mix & match or more are taken without a most-times-in-one-sale.
         let optionalCap = row.expected.kind != .itemOffer && row.expected.mode != .percentOffOrMore
+            && row.expected.mode != .salePriceOrMore
         let required = Set(base.keys).subtracting(["kind", "mode", "perPurchaseCap"])
 
         for key in required {
@@ -294,6 +298,13 @@ import Testing
         Bad(why: "or more with a cap", discount: ["kind": "mixGroup", "mode": "percentOffOrMore", "percent": 10, "groupSize": 6,
                                                    "targets": t, "perPurchaseCap": 2]),
         Bad(why: "or more without a group size", discount: ["kind": "mixGroup", "mode": "percentOffOrMore", "percent": 10, "targets": t]),
+        Bad(why: "sale or more with a cap", discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1,
+                                                        "groupSize": 2, "targets": t, "perPurchaseCap": 2]),
+        Bad(why: "sale or more without a price", discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "unitCount": 1, "groupSize": 2, "targets": t]),
+        Bad(why: "sale or more without a pack size", discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "cents": 1000, "groupSize": 2, "targets": t]),
+        Bad(why: "sale or more without a group size", discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1, "targets": t]),
+        Bad(why: "sale or more with a percent", discount: ["kind": "mixGroup", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1,
+                                                            "groupSize": 2, "percent": 10, "targets": t]),
         // A case deal is a hand-picked list: never a category, never all products.
         Bad(why: "case deal on a category", discount: caseDeal(["targets": tCategory])),
         Bad(why: "case deal on all products", discount: caseDeal(["targets": tAll])),
@@ -367,6 +378,10 @@ import Testing
         Outside(name: "quantityGroup/percentOffOrMore", discount: ["kind": "quantityGroup", "mode": "percentOffOrMore", "percent": 10, "groupSize": 6, "targets": t]),
         Outside(name: "buyGetGroup/percentOffOrMore", discount: ["kind": "buyGetGroup", "mode": "percentOffOrMore", "percent": 10, "buyQuantity": 1, "getQuantity": 1, "targets": t]),
         Outside(name: "slotBundle/percentOffOrMore", discount: ["kind": "slotBundle", "mode": "percentOffOrMore", "percent": 10, "slots": oneSlot]),
+        Outside(name: "itemOffer/salePriceOrMore", discount: ["kind": "itemOffer", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1, "targets": t]),
+        Outside(name: "quantityGroup/salePriceOrMore", discount: ["kind": "quantityGroup", "mode": "salePriceOrMore", "cents": 1000, "unitCount": 1, "groupSize": 2, "targets": t]),
+        Outside(name: "buyGetGroup/salePriceOrMore", discount: ["kind": "buyGetGroup", "mode": "salePriceOrMore", "cents": 1000, "buyQuantity": 1, "getQuantity": 1, "targets": t]),
+        Outside(name: "slotBundle/salePriceOrMore", discount: ["kind": "slotBundle", "mode": "salePriceOrMore", "cents": 1000, "slots": oneSlot]),
         // The same pairs again, carrying exactly what the rule they could be mistaken for would
         // accept, so that nothing but the pair rule refuses them.
         Outside(name: "itemOffer/fixedTotal (as a sale price)", discount: ["kind": "itemOffer", "mode": "fixedTotal", "cents": 500, "unitCount": 1, "targets": t]),

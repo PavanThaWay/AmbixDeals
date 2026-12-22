@@ -271,6 +271,24 @@ for active co-development only, never committed state.
 - Bump the tag only after `swift test` is green locally for this package; consumer
   repos re-pin and re-test on their own schedule, they do not float automatically.
 
+## Mix & match or more at a sale price (0.14.0)
+
+A new mode on `mixGroup`, `salePriceOrMore`: once a sale holds `groupSize` of the list in the deal's
+pack size (`unitCount`), every one of them rings at `cents`. A product already at or under that price
+saves nothing, so it is not in the deal and does not count toward `groupSize`.
+
+| kind | mode | required (non-null) | must be null or absent | `perPurchaseCap` |
+|---|---|---|---|---|
+| mixGroup | salePriceOrMore | cents, unitCount, groupSize, targets | percent, shelfCents, buyQuantity, getQuantity, slots | **refused** |
+
+- The deal is taken once, by every bottle, so it carries no most-times-in-one-sale.
+- `offerPhrase` reads "Any 2 or more from this group, $10.00 each" (plus " · 4-pack" above one unit).
+
+**`GroupedPromotionMode` gains a case**, so a host's exhaustive `switch` over it must add one.
+A consumer on 0.13.0 throws "Unknown grouped mode": `grouped` is nil, the `Deal` still decodes
+and lists, and the promotion prices nothing there. AmbixServer's `wire.ts` carries the same row.
+Release: minor bump to 0.14.0; Station re-pins to it.
+
 ## Who funds a deal (0.13.0)
 
 `Deal.paidBy` (`DealPaidBy?`) reads the top-level `paidBy` map: `{by:"store"}` or
