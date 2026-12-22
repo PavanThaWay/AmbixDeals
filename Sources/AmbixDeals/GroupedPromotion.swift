@@ -22,6 +22,10 @@ public enum GroupedPromotionMode: String, Sendable, Equatable {
     /// takes `percent` off. Plain `percentOff` counts in increments of `groupSize`. Mix & match only,
     /// and never capped: the deal is taken once, by every bottle.
     case percentOffOrMore
+    /// Mix & match counted "or more" at a sale price (0.14.0): once a sale holds `groupSize` of the
+    /// list in the deal's pack size (`unitCount`), every one rings at `cents`. A product already at or
+    /// under that price saves nothing and does not count. Mix & match only, and never capped.
+    case salePriceOrMore
 }
 
 public struct GroupedCategoryTarget: Sendable, Equatable {
@@ -152,6 +156,8 @@ public struct GroupedPromotion: Sendable, Equatable, Decodable {
                 return Rule(required: [.cents, .unitCount, .groupSize, .targets], optional: cap)
             case (.mixGroup, .percentOffOrMore):
                 return Rule(required: [.percent, .groupSize, .targets], optional: [])
+            case (.mixGroup, .salePriceOrMore):
+                return Rule(required: [.cents, .unitCount, .groupSize, .targets], optional: [])
             case (.mixGroup, .samePriceTotal):
                 return Rule(required: [.cents, .shelfCents, .unitCount, .groupSize, .targets], optional: cap)
             case (.buyGetGroup, .percentOff):
